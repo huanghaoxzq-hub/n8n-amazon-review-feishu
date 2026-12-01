@@ -1,0 +1,427 @@
+{
+  "name": "Reviews 监控 + AI 分析【演示版】",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ]
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -704,
+        1376
+      ],
+      "id": "e9c0ea72-8701-44a4-b0de-2de94323590d",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data.reviews",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        -256,
+        1376
+      ],
+      "id": "3110d3f2-c8be-432d-8e91-3b2598825761",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "99e8322b-2d10-43ea-af20-d455548ef22c",
+              "leftValue": "={{ $json.review_star_rating }}",
+              "rightValue": 3,
+              "operator": {
+                "type": "number",
+                "operation": "lte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -32,
+        1376
+      ],
+      "id": "5616a567-190b-4c75-952b-f0123b886a80",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "model": "deepseek-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        272,
+        1312
+      ],
+      "id": "f8c0bc46-4324-4c7c-b91b-a30529d9de18",
+      "name": "DeepSeek Chat Model"
+    },
+    {
+      "parameters": {
+        "resource": "base",
+        "operation": "createRecord",
+        "app_token": {
+          "__rl": true,
+          "value": "YOUR_FEISHU_APP_TOKEN",
+          "mode": "id"
+        },
+        "table_id": {
+          "__rl": true,
+          "value": "YOUR_BAD_REVIEWS_TABLE_ID",
+          "mode": "id"
+        },
+        "body": "={\"fields\":{\"ASIN\":\"{{ JSON.parse($json.text.replace('```json','').replace('```','')).asin }}\",\"Review内容\":\"{{ JSON.parse($json.text.replace('```json','').replace('```','')).summary_cn }}\",\"评分\":\"{{ $('If').item.json.review_star_rating || '无评分' }}\",\"情感倾向\":\"{{ JSON.parse($json.text.replace('```json','').replace('```','')).sentiment }}\",\"痛点分析\":\"{{ JSON.parse($json.text.replace('```json','').replace('```','')).pain_point }}\",\"问题分类\":\"{{ JSON.parse($json.text.replace('```json','').replace('```','')).category }}\",\"建议动作\":\"{{ JSON.parse($json.text.replace('```json','').replace('```','')).suggested_action }}\"}}",
+        "options": {},
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-feishu-suite.feishuSuite",
+      "typeVersion": 1,
+      "position": [
+        544,
+        1184
+      ],
+      "id": "633aaecb-b2a4-480c-98dc-57753bb450fa",
+      "name": "输出记录飞书表格（差评）",
+      "webhookId": "9f21816f-6960-45d6-9146-5c509ccbc3ed"
+    },
+    {
+      "parameters": {
+        "url": "=https://real-time-amazon-data.p.rapidapi.com/product-reviews",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "asin",
+              "value": "YOUR_TARGET_ASIN"
+            },
+            {
+              "name": "country",
+              "value": "US"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-RapidAPI-Host",
+              "value": "real-time-amazon-data.p.rapidapi.com"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -480,
+        1376
+      ],
+      "id": "63c6ff6a-8fc8-44fd-ba74-2d9ab0965b42",
+      "name": "获取ASIN评论的API网页请求",
+      "notes": "抓取 Amazon 产品页面的最新 Review"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://open.feishu.cn/open-apis/auth/v3/tenant_access_token/internal",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"app_id\": \"YOUR_FEISHU_APP_ID\",\n  \"app_secret\": \"YOUR_FEISHU_APP_SECRET\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        768,
+        1184
+      ],
+      "id": "cda232e7-1290-4194-b746-7d16fcaf3ede",
+      "name": "获取Token"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://open.feishu.cn/open-apis/im/v1/messages",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "receive_id_type",
+              "value": "user_id"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $node[\"获取Token\"].json.tenant_access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  receive_id: \"YOUR_FEISHU_USER_ID\",\n  msg_type: \"text\",\n  content: JSON.stringify({\n    text: `【评论分析报告】\nASIN: ${$node[\"输出记录飞书表格（差评）\"].json.fields[\"ASIN\"]}\n痛点分析: ${$node[\"输出记录飞书表格（差评）\"].json.fields[\"痛点分析\"]}\n建议动作: ${$node[\"输出记录飞书表格（差评）\"].json.fields[\"建议动作\"]}`\n  })\n}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        992,
+        1184
+      ],
+      "id": "7116b195-d12a-47d7-8665-084cf5f231f8",
+      "name": "发送消息节点"
+    },
+    {
+      "parameters": {
+        "model": "deepseek-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        272,
+        1808
+      ],
+      "id": "21d490d5-047c-4cc6-b21f-b3fd2d58f772",
+      "name": "DeepSeek Chat Model1"
+    },
+    {
+      "parameters": {
+        "resource": "base",
+        "operation": "createRecord",
+        "app_token": {
+          "__rl": true,
+          "value": "YOUR_FEISHU_APP_TOKEN",
+          "mode": "id"
+        },
+        "table_id": {
+          "__rl": true,
+          "value": "YOUR_GOOD_REVIEWS_TABLE_ID",
+          "mode": "id"
+        },
+        "body": "={{\n  (() => {\n    // 1. 提取并清洗上一步的 AI 文本\n    const raw = $json.text;\n    if (!raw) throw new Error(\"AI 文本为空\");\n    \n    const cleaned = raw.replace(/^```json\\s*/, '').replace(/\\s*```$/, '').trim();\n    const parsed = JSON.parse(cleaned);\n\n    // 2. 提取评分（假设你在前面的 If 节点中已经有 review_star_rating）\n    // 注意：如果取不到给个默认值 5\n    let rating = 5;\n    try {\n      rating = $('If').item.json.review_star_rating || 5;\n    } catch(e) {\n      // 忽略报错，使用默认值\n    }\n\n // ... 前面的代码保持不变 (提取 raw, cleaned, parsed) ...\n\n    // 3. 强制类型转换，确保与飞书列类型匹配\n    return {\n      fields: {\n        \"ASIN\": String(parsed.asin || \"\"),           \n        \"好评亮点\": String(parsed.highlight || \"\"),   \n        \"用户情感\": String(parsed.sentiment || \"\"),   \n        \"商品分类\": String(parsed.category || \"\"),    \n        \"评论内容\": String(parsed.summary_cn || \"\"),  \n        \"评分\": String(rating)                      \n      }\n    };\n  })()\n}}",
+        "options": {},
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-feishu-suite.feishuSuite",
+      "typeVersion": 1,
+      "position": [
+        544,
+        1584
+      ],
+      "id": "5dcbf553-065f-4501-8dee-66f2b3f666fb",
+      "name": "输出记录飞书表格（好评）",
+      "webhookId": "9f21816f-6960-45d6-9146-5c509ccbc3ed"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=你是一位资深的亚马逊电商运营与数据分析专家。你的任务是分析获取到的亚马逊产品差评（评分≤3星），并提取关键信息。\n\n请仔细阅读以下评论内容：\n【ASIN】: {{ $json.asin }}\n【评论星级】：{{ $json.review_star_rating }}\n【评论标题】：{{ $json.review_title }}\n【评论内容】：{{ $json.review_comment }}\n\n你需要提取并输出以下信息：\n1. asin（商品标识）：直接从输入信息中提取 ASIN 码。\n2. sentiment（情感倾向）：客户的情绪状态（如：愤怒、失望、无奈、一般）。\n3. pain_point（核心痛点）：用一句话精准概括客户最不满意的原因（如：电池续航极差、物流太慢、尺寸严重不符）。\n4. category（问题分类）：将问题归类（如：产品质量、物流仓储、包装破损、描述不符、客服态度）。\n5. summary_cn（中文摘要）：用不超过50个字的中文总结这条差评。\n6. suggested_action（建议动作）：给运营团队的初步处理建议（如：联系客户补发、更新产品主图描述、检查该批次质检）。\n\n【输出要求】：\n请严格输出纯 JSON 格式，不要包含任何 markdown 代码块（如 ```json ），不要输出任何额外的解释性文字。格式如下：\n{\n  \"sentiment\": \"情感倾向\",\n  \"pain_point\": \"核心痛点\",\n  \"category\": \"问题分类\",\n  \"summary_cn\": \"中文摘要\",\n  \"suggested_action\": \"建议动作\"\n}",
+        "messages": {
+          "messageValues": []
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        192,
+        1072
+      ],
+      "id": "a5746263-b903-4b60-9654-17e97e600d54",
+      "name": "（差评）Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=你是一位资深的亚马逊电商运营与数据分析专家。你的任务是分析获取到的亚马逊产品好评（评分≥4星），并提取关键信息。\n\n请仔细阅读以下评论内容：\n【ASIN】：{{ $json.asin }}\n【评论星级】：{{ $json.review_star_rating }}\n【评论标题】：{{ $json.review_title }}\n【评论内容】：{{ $json.review_comment }}\n\n你需要提取并输出以下信息：\n1. asin（商品标识）：直接从输入信息中提取 ASIN 码。\n2. highlight（好评亮点）：用一句话精准概括用户最满意的点（如：质量超出预期、包装精美、物流极快、性价比高、外观好看）。\n3. sentiment（用户情感）：判断客户的情绪状态。只能从以下三项中选择最贴切的一个填写：“非常满意”、“满意”、“一般”。\n4. category（产品分类）：将好评归类。参考分类（如：产品质量、外观设计、物流速度、性价比、客服服务）。若以上都不符合，可自行提炼一个简短分类。\n5. summary_cn（中文摘要）：用不超过30个字的中文总结这条好评的核心内容。\n\n【输出要求】：\n请严格输出纯 JSON 格式，不要包含任何 markdown 代码块（如 ```json ），不要输出任何额外的解释性文字。格式如下：\n{\n  \"asin\": \"商品标识\",\n  \"highlight\": \"好评亮点\",\n  \"sentiment\": \"用户情感\",\n  \"category\": \"产品分类\",\n  \"summary_cn\": \"中文摘要\"\n}",
+        "messages": {
+          "messageValues": []
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        192,
+        1584
+      ],
+      "id": "d27358d9-a0cd-4bff-9943-33624e84a510",
+      "name": "（好评）Basic LLM Chain1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "获取ASIN评论的API网页请求",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "（差评）Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "（好评）Basic LLM Chain1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "（差评）Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "输出记录飞书表格（差评）": {
+      "main": [
+        [
+          {
+            "node": "获取Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "获取ASIN评论的API网页请求": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "获取Token": {
+      "main": [
+        [
+          {
+            "node": "发送消息节点",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "（好评）Basic LLM Chain1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "（差评）Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "输出记录飞书表格（差评）",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "（好评）Basic LLM Chain1": {
+      "main": [
+        [
+          {
+            "node": "输出记录飞书表格（好评）",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "11c2664c-e80d-408e-bc92-498ed2633677"
+}
