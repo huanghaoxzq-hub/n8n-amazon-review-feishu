@@ -97,8 +97,8 @@ If you encounter any other issues not covered here while running the workflow, f
 ## 📄 License
 This project is licensed under the [MIT License](LICENSE).
 
-🤝 贡献与反馈
-如果你在运行过程中遇到了其他未收录的问题，欢迎在 Issue 中提出，或者提交 Pull Request 完善这份文档！
+🤝 Contributions and Feedback
+If you encounter any issues not already covered here, please feel free to open an Issue or submit a Pull Request to help improve this documentation!
 
-📄 许可证
-本项目采用 MIT License 许可。
+📄 License
+This project is licensed under the MIT License.
