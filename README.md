@@ -96,9 +96,3 @@ If you encounter any other issues not covered here while running the workflow, f
 
 ## 📄 License
 This project is licensed under the [MIT License](LICENSE).
-
-🤝 Contributions and Feedback
-If you encounter any issues not already covered here, please feel free to open an Issue or submit a Pull Request to help improve this documentation!
-
-📄 License
-This project is licensed under the MIT License.
